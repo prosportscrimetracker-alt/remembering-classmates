@@ -3,26 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dead Classmate Finder — Find Out Who From Your Class Has Passed Away</title>
+<title>Remembering Classmates — Find Out Who From Your Class Has Passed Away</title>
 <meta name="description" content="Search by high school and graduating year to find classmates who have passed away. Obituary links, cause of death, and memorial records for US high school alumni.">
-<meta name="keywords" content="high school classmates, deceased classmates, obituary search, class reunion, alumni deaths, high school alumni">
+<meta name="keywords" content="high school classmates, deceased classmates, obituary search, class reunion, alumni deaths, high school alumni, remembering classmates">
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Dead Classmate Finder">
-<meta property="og:description" content="Find out who from your high school class has passed away. Search by school and year.">
-<meta property="og:image" content="/og-image.png">
-<meta property="og:url" content="https://deadclassmatefinder.com">
+<meta property="og:title" content="Remembering Classmates — Who From Your Class Has Passed Away?">
+<meta property="og:description" content="Search by high school and graduating year to find classmates who have passed away. Obituary links and memorial records.">
+<meta property="og:image" content="/og-image.svg">
+<meta property="og:url" content="https://rememberingclassmates.com">
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Dead Classmate Finder">
-<meta name="twitter:description" content="Find out who from your high school class has passed away.">
+<meta name="twitter:title" content="Remembering Classmates">
+<meta name="twitter:description" content="Find out who from your high school class has passed away. Search by school and year.">
 
 <!-- Favicon -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯</text></svg>">
 
-<link rel="canonical" href="https://deadclassmatefinder.com">
+<link rel="canonical" href="https://rememberingclassmates.com">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -311,7 +311,7 @@
 <body>
 
 <header>
-  <h1>Dead Classmate <span>Finder</span></h1>
+  <h1>Remembering <span>Classmates</span></h1>
   <p class="tagline">Find out who from your class is no longer with us</p>
 </header>
 
@@ -384,41 +384,13 @@
 
 <div class="toast" id="toast">Thank you. Their memory has been recorded.</div>
 
-<footer>Dead Classmate Finder &copy; 2026 &mdash; <a href="#" onclick="openModal();return false;">Submit a Name</a></footer>
+<footer>Remembering Classmates &copy; 2026 &mdash; <a href="#" onclick="openModal();return false;">Submit a Name</a></footer>
 
 <script>
 // ══════════════════════════════════════
-// DATA LOADING — loads from dcf_data.json
+// DATABASE — All records embedded
 // ══════════════════════════════════════
-let deceased = [];
-let dataLoaded = false;
-
-// Show loading state
-const searchBtn = document.querySelector('.btn-search');
-searchBtn.textContent = 'Loading data...';
-searchBtn.disabled = true;
-
-async function loadData() {
-  try {
-    const resp = await fetch('dcf_data.json?v=' + Date.now());
-    if (resp.ok) {
-      deceased = await resp.json();
-      console.log(`Loaded ${deceased.length} records from dcf_data.json`);
-    } else {
-      throw new Error('JSON not found, using fallback');
-    }
-  } catch(e) {
-    console.log('Using embedded fallback data:', e.message);
-    deceased = FALLBACK_DATA;
-  }
-  dataLoaded = true;
-  searchBtn.textContent = 'Search Deceased Classmates';
-  searchBtn.disabled = false;
-  buildSchoolIndex();
-}
-
-// Fallback embedded data (subset for standalone use)
-const FALLBACK_DATA = [
+const deceased = [
   { name:"David Williams", maiden:"", school:"Lincoln High School", town:"Springfield, IL", gradYear:1985, deathYear:2019, age:52, cause:"Heart attack", obituary:"https://legacy.com/obituaries/david-williams", notes:"Beloved coach at Springfield Middle School." },
   { name:"Patricia Wilson", maiden:"Brown", school:"Lincoln High School", town:"Springfield, IL", gradYear:1985, deathYear:2022, age:55, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/patricia-wilson", notes:"Mother of three. Active in community theater." },
   { name:"Brian Thompson", maiden:"", school:"Lincoln High School", town:"Springfield, IL", gradYear:1986, deathYear:2020, age:52, cause:"COVID-19", obituary:"https://legacy.com/obituaries/brian-thompson", notes:"Served in the US Army for 20 years." },
@@ -566,26 +538,17 @@ const FALLBACK_DATA = [
 ];
 
 // ══════════════════════════════════════
-// BUILD SCHOOL INDEX (called after data loads)
+// BUILD SCHOOL INDEX
 // ══════════════════════════════════════
-let schoolIndex = {};
-let schoolList = [];
-
-function buildSchoolIndex() {
-  schoolIndex = {};
-  deceased.forEach(d => {
-    const key = d.school + '|' + d.town;
-    if (!schoolIndex[key]) schoolIndex[key] = { school:d.school, town:d.town, count:0, years:{} };
-    schoolIndex[key].count++;
-    if (!schoolIndex[key].years[d.gradYear]) schoolIndex[key].years[d.gradYear] = 0;
-    schoolIndex[key].years[d.gradYear]++;
-  });
-  schoolList = Object.values(schoolIndex).sort((a,b) => a.school.localeCompare(b.school));
-  console.log(`Index built: ${schoolList.length} schools`);
-}
-
-// Load data on startup
-loadData();
+const schoolIndex = {};
+deceased.forEach(d => {
+  const key = d.school + '|' + d.town;
+  if (!schoolIndex[key]) schoolIndex[key] = { school:d.school, town:d.town, count:0, years:{} };
+  schoolIndex[key].count++;
+  if (!schoolIndex[key].years[d.gradYear]) schoolIndex[key].years[d.gradYear] = 0;
+  schoolIndex[key].years[d.gradYear]++;
+});
+const schoolList = Object.values(schoolIndex).sort((a,b) => a.school.localeCompare(b.school));
 
 // ══════════════════════════════════════
 // FUZZY MATCHING
