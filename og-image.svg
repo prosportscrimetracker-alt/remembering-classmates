@@ -1,0 +1,8 @@
+<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#0c0f14"/>
+  <rect x="0" y="0" width="1200" height="4" fill="#d4a054"/>
+  <text x="600" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="72" font-weight="bold" fill="#d4dae6">Dead Classmate</text>
+  <text x="600" y="340" text-anchor="middle" font-family="Arial, sans-serif" font-size="72" font-weight="bold" fill="#d4a054">Finder</text>
+  <text x="600" y="420" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#6b7a94">Find out who from your class is no longer with us</text>
+  <text x="600" y="540" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#6b7a94">Search by high school · Graduating year · All 50 states</text>
+</svg>

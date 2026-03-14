@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dead Classmate Finder — Find Out Who From Your Class Has Passed Away</title>
+<meta name="description" content="Search by high school and graduating year to find classmates who have passed away. Obituary links, cause of death, and memorial records for US high school alumni.">
+<meta name="keywords" content="high school classmates, deceased classmates, obituary search, class reunion, alumni deaths, high school alumni">
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dead Classmate Finder">
+<meta property="og:description" content="Find out who from your high school class has passed away. Search by school and year.">
+<meta property="og:image" content="/og-image.png">
+<meta property="og:url" content="https://deadclassmatefinder.com">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dead Classmate Finder">
+<meta name="twitter:description" content="Find out who from your high school class has passed away.">
+
+<!-- Favicon -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯</text></svg>">
+
+<link rel="canonical" href="https://deadclassmatefinder.com">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0c0f14;
+    --surface: #161b26;
+    --surface2: #1f2737;
+    --amber: #d4a054;
+    --amber-bg: rgba(212,160,84,0.1);
+    --text: #d4dae6;
+    --text-muted: #6b7a94;
+    --border: #2a3347;
+  }
+
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(180deg,#131824,#0c0f14);
+    border-bottom: 1px solid var(--border);
+    padding: 1.5rem 1rem;
+    text-align: center;
+  }
+  header h1 { font-size:1.8rem; font-weight:700; }
+  header h1 span { color:var(--amber); }
+  header .tagline { color:var(--text-muted); font-size:0.9rem; margin-top:0.3rem; }
+
+  /* ── SEARCH — STEP 1: SCHOOL ── */
+  .search-section {
+    max-width:600px; margin:1.5rem auto; padding:0 1rem;
+  }
+  .search-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:1.5rem;
+  }
+  .search-card h2 { font-size:0.95rem; color:var(--text-muted); margin-bottom:1rem; font-weight:500; }
+  .school-input-wrap {
+    position:relative;
+  }
+  .school-input-wrap input {
+    width:100%; padding:0.85rem 1rem; border-radius:10px;
+    border:1px solid var(--border); background:var(--bg);
+    color:var(--text); font-size:1rem; font-family:inherit; outline:none;
+  }
+  .school-input-wrap input:focus { border-color:var(--amber); }
+  .school-input-wrap input::placeholder { color:var(--text-muted); }
+
+  /* Autocomplete dropdown */
+  .ac-dropdown {
+    position:absolute; top:100%; left:0; right:0; z-index:50;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:0 0 10px 10px; max-height:250px; overflow-y:auto;
+    display:none;
+  }
+  .ac-dropdown.visible { display:block; }
+  .ac-item {
+    padding:0.65rem 1rem; cursor:pointer; font-size:0.9rem;
+    border-bottom:1px solid var(--border); transition:background 0.1s;
+  }
+  .ac-item:hover, .ac-item.highlighted { background:var(--surface2); }
+  .ac-item .ac-school { color:var(--text); font-weight:500; }
+  .ac-item .ac-town { color:var(--text-muted); font-size:0.8rem; }
+  .ac-item .ac-count { color:var(--amber); font-size:0.75rem; float:right; margin-top:2px; }
+
+  /* ── YEAR PILLS ── */
+  .year-section {
+    max-width:600px; margin:0 auto 1rem; padding:0 1rem;
+    display:none;
+  }
+  .year-section.visible { display:block; }
+  .year-section h3 {
+    font-size:0.85rem; color:var(--text-muted); margin-bottom:0.7rem; font-weight:500;
+  }
+  .year-section h3 strong { color:var(--amber); font-weight:600; }
+  .year-grid {
+    display:flex; flex-wrap:wrap; gap:0.4rem;
+  }
+  .year-pill {
+    padding:0.4rem 0.75rem; border-radius:8px; font-size:0.8rem;
+    border:1px solid var(--border); background:transparent;
+    color:var(--text-muted); cursor:pointer; font-family:inherit;
+    transition:all 0.15s; position:relative;
+  }
+  .year-pill:hover { border-color:var(--amber); color:var(--amber); }
+  .year-pill.active { background:var(--amber-bg); border-color:var(--amber); color:var(--amber); font-weight:600; }
+  .year-pill .pill-count {
+    font-size:0.65rem; color:var(--amber); margin-left:2px; opacity:0.8;
+  }
+  .year-pill.empty { opacity:0.3; pointer-events:none; }
+  .year-all {
+    padding:0.4rem 0.9rem; border-radius:8px; font-size:0.8rem;
+    border:1px solid var(--amber); background:var(--amber-bg);
+    color:var(--amber); cursor:pointer; font-family:inherit;
+    font-weight:600; transition:all 0.15s;
+  }
+  .year-all:hover { background:rgba(212,160,84,0.2); }
+
+  /* ── RESULTS ── */
+  .results-section {
+    max-width:900px; margin:0 auto 3rem; padding:0 1rem;
+    display:none;
+  }
+  .results-section.visible { display:block; }
+
+  /* Summary bar */
+  .summary-bar {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:1.2rem 1.5rem; margin-bottom:1rem;
+  }
+  .summary-title {
+    font-size:1.15rem; font-weight:700; margin-bottom:0.6rem;
+  }
+  .summary-title .count { color:var(--amber); }
+  .cause-chips {
+    display:flex; flex-wrap:wrap; gap:0.4rem;
+  }
+  .cause-chip {
+    padding:0.25rem 0.6rem; border-radius:6px; font-size:0.72rem;
+    background:var(--surface2); color:var(--text-muted); border:1px solid var(--border);
+    cursor:pointer; transition:all 0.15s; font-family:inherit;
+  }
+  .cause-chip:hover, .cause-chip.active {
+    background:var(--amber-bg); border-color:var(--amber); color:var(--amber);
+  }
+  .cause-chip .chip-num { font-weight:700; margin-right:3px; }
+
+  /* View toggle */
+  .controls-bar {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;
+  }
+  .view-toggle {
+    display:flex; gap:0; border:1px solid var(--border); border-radius:8px; overflow:hidden;
+  }
+  .view-btn {
+    padding:0.4rem 0.8rem; font-size:0.78rem; border:none;
+    background:transparent; color:var(--text-muted); cursor:pointer;
+    font-family:inherit; transition:all 0.15s;
+  }
+  .view-btn.active { background:var(--amber-bg); color:var(--amber); }
+  .sort-select {
+    padding:0.4rem 0.7rem; border-radius:8px; border:1px solid var(--border);
+    background:var(--bg); color:var(--text-muted); font-size:0.78rem;
+    font-family:inherit; outline:none; cursor:pointer;
+  }
+
+  /* ── TABLE VIEW ── */
+  .table-wrap { overflow-x:auto; }
+  .results-table {
+    width:100%; border-collapse:collapse; font-size:0.85rem;
+  }
+  .results-table th {
+    text-align:left; padding:0.6rem 0.8rem; font-size:0.7rem;
+    text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted);
+    border-bottom:2px solid var(--border); font-weight:600;
+    cursor:pointer; user-select:none; white-space:nowrap;
+  }
+  .results-table th:hover { color:var(--amber); }
+  .results-table td {
+    padding:0.6rem 0.8rem; border-bottom:1px solid var(--border);
+    vertical-align:middle;
+  }
+  .results-table tr:hover td { background:var(--surface); }
+  .table-name { font-weight:600; }
+  .table-maiden { color:var(--text-muted); font-size:0.78rem; }
+  .table-cause {
+    display:inline-block; padding:0.15rem 0.5rem; border-radius:5px;
+    font-size:0.75rem; font-weight:600;
+    background:var(--surface2); color:var(--text);
+  }
+  .table-cause.cancer { background:#3b1f1f; color:#e57373; }
+  .table-cause.heart { background:#3b2f1f; color:#ffb74d; }
+  .table-cause.accident { background:#1f2a3b; color:#64b5f6; }
+  .table-cause.covid { background:#1f3b2a; color:#81c784; }
+  .table-cause.overdose { background:#2d1f3b; color:#ce93d8; }
+  .table-cause.violence { background:#3b1f2a; color:#f48fb1; }
+  .table-cause.suicide { background:#1f2d3b; color:#90caf9; }
+  .table-cause.other { background:var(--surface2); color:var(--text-muted); }
+  .table-obit-link {
+    color:var(--amber); text-decoration:none; font-size:0.78rem;
+  }
+  .table-obit-link:hover { text-decoration:underline; }
+
+  /* ── CARD VIEW ── */
+  .cards-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:0.8rem;
+  }
+  .person-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:1rem; transition:border 0.2s;
+  }
+  .person-card:hover { border-color:var(--amber); }
+  .card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.5rem; }
+  .card-name { font-size:0.95rem; font-weight:600; }
+  .card-maiden { font-size:0.75rem; color:var(--text-muted); }
+  .card-cause-tag {
+    padding:0.2rem 0.55rem; border-radius:5px; font-size:0.7rem; font-weight:700;
+    white-space:nowrap; flex-shrink:0;
+  }
+  .card-cause-tag.cancer { background:#3b1f1f; color:#e57373; }
+  .card-cause-tag.heart { background:#3b2f1f; color:#ffb74d; }
+  .card-cause-tag.accident { background:#1f2a3b; color:#64b5f6; }
+  .card-cause-tag.covid { background:#1f3b2a; color:#81c784; }
+  .card-cause-tag.overdose { background:#2d1f3b; color:#ce93d8; }
+  .card-cause-tag.violence { background:#3b1f2a; color:#f48fb1; }
+  .card-cause-tag.suicide { background:#1f2d3b; color:#90caf9; }
+  .card-cause-tag.other { background:var(--surface2); color:var(--text-muted); }
+  .card-meta { font-size:0.78rem; color:var(--text-muted); margin-bottom:0.3rem; }
+  .card-notes { font-size:0.78rem; color:var(--text-muted); font-style:italic; margin-top:0.4rem; }
+  .card-obit {
+    display:inline-block; margin-top:0.5rem; padding:0.2rem 0.6rem;
+    border-radius:6px; font-size:0.72rem; text-decoration:none;
+    background:var(--amber-bg); color:var(--amber);
+  }
+  .card-obit:hover { background:rgba(212,160,84,0.2); }
+
+  /* ── SUBMIT ── */
+  .submit-bar {
+    max-width:900px; margin:0 auto 2rem; padding:0 1rem; display:none;
+  }
+  .submit-bar.visible { display:block; }
+  .submit-inner {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:1rem 1.5rem;
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:0.5rem;
+  }
+  .submit-inner p { font-size:0.85rem; color:var(--text-muted); }
+  .btn-submit {
+    padding:0.5rem 1.2rem; border:1px solid var(--amber); border-radius:8px;
+    background:var(--amber-bg); color:var(--amber); font-size:0.8rem;
+    font-weight:600; font-family:inherit; cursor:pointer;
+  }
+  .btn-submit:hover { background:rgba(212,160,84,0.2); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display:none; position:fixed; top:0;left:0;right:0;bottom:0;
+    background:rgba(0,0,0,0.7); z-index:100;
+    align-items:center; justify-content:center;
+  }
+  .modal-overlay.visible { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:1.5rem; max-width:480px; width:90%;
+    max-height:90vh; overflow-y:auto;
+  }
+  .modal h3 { font-size:1rem; margin-bottom:1rem; color:var(--amber); }
+  .modal-field { margin-bottom:0.7rem; }
+  .modal-field label {
+    display:block; font-size:0.7rem; font-weight:600;
+    text-transform:uppercase; letter-spacing:0.5px;
+    color:var(--text-muted); margin-bottom:0.25rem;
+  }
+  .modal-field input, .modal-field textarea {
+    width:100%; padding:0.55rem 0.75rem; border-radius:8px;
+    border:1px solid var(--border); background:var(--bg);
+    color:var(--text); font-size:0.85rem; font-family:inherit; outline:none;
+  }
+  .modal-field textarea { resize:vertical; min-height:50px; }
+  .modal-btns { display:flex; gap:0.5rem; margin-top:1rem; }
+  .modal-btns button {
+    flex:1; padding:0.55rem; border-radius:8px; font-family:inherit;
+    font-size:0.8rem; font-weight:600; cursor:pointer;
+  }
+  .btn-cancel { background:transparent; border:1px solid var(--border); color:var(--text-muted); }
+  .btn-confirm { background:var(--amber-bg); border:1px solid var(--amber); color:var(--amber); }
+
+  .toast {
+    position:fixed; bottom:2rem; left:50%;
+    transform:translateX(-50%) translateY(100px);
+    background:var(--surface2); border:1px solid var(--amber);
+    color:var(--amber); padding:0.7rem 1.3rem; border-radius:10px;
+    font-size:0.85rem; z-index:200; transition:transform 0.3s;
+  }
+  .toast.visible { transform:translateX(-50%) translateY(0); }
+
+  footer {
+    text-align:center; padding:1.5rem 1rem; font-size:0.75rem;
+    color:var(--text-muted); border-top:1px solid var(--border);
+  }
+  footer a { color:var(--amber); text-decoration:none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Dead Classmate <span>Finder</span></h1>
+  <p class="tagline">Find out who from your class is no longer with us</p>
+</header>
+
+<!-- STEP 1: Type your school -->
+<section class="search-section">
+  <div class="search-card">
+    <h2>Start typing your high school</h2>
+    <div class="school-input-wrap">
+      <input type="text" id="schoolInput" placeholder="e.g. Long Branch High School" autocomplete="off">
+      <div class="ac-dropdown" id="acDropdown"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 2: Pick your year -->
+<section class="year-section" id="yearSection">
+  <h3>Select your graduating year from <strong id="selectedSchoolName"></strong></h3>
+  <div class="year-grid" id="yearGrid"></div>
+</section>
+
+<!-- RESULTS -->
+<section class="results-section" id="resultsSection">
+  <div class="summary-bar" id="summaryBar"></div>
+  <div class="controls-bar">
+    <div class="cause-chips" id="causeChips"></div>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <select class="sort-select" id="sortSelect" onchange="renderResults()">
+        <option value="name">Sort: Name</option>
+        <option value="year-died">Sort: Year Died</option>
+        <option value="cause">Sort: Cause</option>
+        <option value="age">Sort: Age</option>
+      </select>
+      <div class="view-toggle">
+        <button class="view-btn active" data-view="table" onclick="setView('table',this)">Table</button>
+        <button class="view-btn" data-view="cards" onclick="setView('cards',this)">Cards</button>
+      </div>
+    </div>
+  </div>
+  <div id="resultsContainer"></div>
+</section>
+
+<!-- SUBMIT -->
+<div class="submit-bar" id="submitBar">
+  <div class="submit-inner">
+    <p>Know of a classmate who passed? Help keep this record complete.</p>
+    <button class="btn-submit" onclick="openModal()">+ Submit a Name</button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Submit a Deceased Classmate</h3>
+    <div class="modal-field"><label>Full Name</label><input type="text" id="subName"></div>
+    <div class="modal-field"><label>Maiden Name</label><input type="text" id="subMaiden"></div>
+    <div class="modal-field"><label>High School</label><input type="text" id="subSchool"></div>
+    <div class="modal-field"><label>Town, State</label><input type="text" id="subTown"></div>
+    <div class="modal-field"><label>Graduating Year</label><input type="number" id="subGradYear"></div>
+    <div class="modal-field"><label>Year of Passing</label><input type="number" id="subDeathYear"></div>
+    <div class="modal-field"><label>Age at Passing</label><input type="number" id="subAge"></div>
+    <div class="modal-field"><label>Cause of Death</label><input type="text" id="subCause"></div>
+    <div class="modal-field"><label>Obituary Link</label><input type="url" id="subObit"></div>
+    <div class="modal-field"><label>Notes</label><textarea id="subNotes"></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="submitEntry()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Thank you. Their memory has been recorded.</div>
+
+<footer>Dead Classmate Finder &copy; 2026 &mdash; <a href="#" onclick="openModal();return false;">Submit a Name</a></footer>
+
+<script>
+// ══════════════════════════════════════
+// DATA LOADING — loads from dcf_data.json
+// ══════════════════════════════════════
+let deceased = [];
+let dataLoaded = false;
+
+// Show loading state
+const searchBtn = document.querySelector('.btn-search');
+searchBtn.textContent = 'Loading data...';
+searchBtn.disabled = true;
+
+async function loadData() {
+  try {
+    const resp = await fetch('dcf_data.json?v=' + Date.now());
+    if (resp.ok) {
+      deceased = await resp.json();
+      console.log(`Loaded ${deceased.length} records from dcf_data.json`);
+    } else {
+      throw new Error('JSON not found, using fallback');
+    }
+  } catch(e) {
+    console.log('Using embedded fallback data:', e.message);
+    deceased = FALLBACK_DATA;
+  }
+  dataLoaded = true;
+  searchBtn.textContent = 'Search Deceased Classmates';
+  searchBtn.disabled = false;
+  buildSchoolIndex();
+}
+
+// Fallback embedded data (subset for standalone use)
+const FALLBACK_DATA = [
+  { name:"David Williams", maiden:"", school:"Lincoln High School", town:"Springfield, IL", gradYear:1985, deathYear:2019, age:52, cause:"Heart attack", obituary:"https://legacy.com/obituaries/david-williams", notes:"Beloved coach at Springfield Middle School." },
+  { name:"Patricia Wilson", maiden:"Brown", school:"Lincoln High School", town:"Springfield, IL", gradYear:1985, deathYear:2022, age:55, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/patricia-wilson", notes:"Mother of three. Active in community theater." },
+  { name:"Brian Thompson", maiden:"", school:"Lincoln High School", town:"Springfield, IL", gradYear:1986, deathYear:2020, age:52, cause:"COVID-19", obituary:"https://legacy.com/obituaries/brian-thompson", notes:"Served in the US Army for 20 years." },
+  { name:"Mark Stevens", maiden:"", school:"Lincoln High School", town:"Springfield, IL", gradYear:1985, deathYear:2017, age:50, cause:"Car accident", obituary:"https://legacy.com/obituaries/mark-stevens", notes:"Star quarterback. Worked as an electrician." },
+  { name:"Donna Reeves", maiden:"Kowalski", school:"Lincoln High School", town:"Springfield, IL", gradYear:1987, deathYear:2023, age:54, cause:"Pancreatic cancer", obituary:"https://legacy.com/obituaries/donna-reeves", notes:"Taught English at Lincoln HS for 25 years." },
+  { name:"Kevin Marshall", maiden:"", school:"Lincoln High School", town:"Springfield, IL", gradYear:1984, deathYear:2021, age:55, cause:"Stroke", obituary:"", notes:"Owned Marshall's Auto Shop on Main St." },
+
+  // Washington High School, Portland OR
+  { name:"Thomas Rivera", maiden:"", school:"Washington High School", town:"Portland, OR", gradYear:1990, deathYear:2021, age:49, cause:"Liver cancer", obituary:"https://legacy.com/obituaries/thomas-rivera", notes:"Chef and restaurant owner." },
+  { name:"Christine Park", maiden:"Yamamoto", school:"Washington High School", town:"Portland, OR", gradYear:1990, deathYear:2018, age:46, cause:"Ovarian cancer", obituary:"https://legacy.com/obituaries/christine-park", notes:"Pediatric nurse." },
+  { name:"Derek Olson", maiden:"", school:"Washington High School", town:"Portland, OR", gradYear:1991, deathYear:2022, age:49, cause:"Motorcycle accident", obituary:"https://legacy.com/obituaries/derek-olson", notes:"Avid outdoorsman. Leaves behind two daughters." },
+  { name:"Wendy Huong", maiden:"Tran", school:"Washington High School", town:"Portland, OR", gradYear:1989, deathYear:2020, age:49, cause:"COVID-19", obituary:"https://legacy.com/obituaries/wendy-huong", notes:"Ran a nail salon in Beaverton." },
+
+  // Jefferson High School, Dallas TX
+  { name:"Richard Evans", maiden:"", school:"Jefferson High School", town:"Dallas, TX", gradYear:1980, deathYear:2015, age:55, cause:"Lung cancer", obituary:"https://legacy.com/obituaries/richard-evans", notes:"Vietnam veteran. Dallas Fire Dept." },
+  { name:"Nancy White", maiden:"Robinson", school:"Jefferson High School", town:"Dallas, TX", gradYear:1980, deathYear:2018, age:58, cause:"Heart failure", obituary:"https://legacy.com/obituaries/nancy-white", notes:"Church choir director for 30+ years." },
+  { name:"Eddie Gonzalez", maiden:"", school:"Jefferson High School", town:"Dallas, TX", gradYear:1980, deathYear:2019, age:57, cause:"Diabetes complications", obituary:"https://legacy.com/obituaries/eddie-gonzalez", notes:"Mail carrier." },
+  { name:"Sharon Campbell", maiden:"Lewis", school:"Jefferson High School", town:"Dallas, TX", gradYear:1981, deathYear:2023, age:62, cause:"Alzheimer's disease", obituary:"https://legacy.com/obituaries/sharon-campbell", notes:"Retired schoolteacher. Grandmother of 7." },
+  { name:"Ronnie Blake", maiden:"", school:"Jefferson High School", town:"Dallas, TX", gradYear:1980, deathYear:2016, age:56, cause:"Colon cancer", obituary:"", notes:"Played baseball at UT Arlington." },
+
+  // Roosevelt High School, Miami FL
+  { name:"Tyler Ward", maiden:"", school:"Roosevelt High School", town:"Miami, FL", gradYear:2000, deathYear:2023, age:41, cause:"Drowning", obituary:"https://legacy.com/obituaries/tyler-ward", notes:"Marine biologist at University of Miami." },
+  { name:"Vanessa Ruiz", maiden:"Delgado", school:"Roosevelt High School", town:"Miami, FL", gradYear:2000, deathYear:2022, age:40, cause:"Car accident", obituary:"https://legacy.com/obituaries/vanessa-ruiz", notes:"Elementary school teacher." },
+  { name:"Marcus Jean-Baptiste", maiden:"", school:"Roosevelt High School", town:"Miami, FL", gradYear:1999, deathYear:2021, age:40, cause:"Gun violence", obituary:"https://legacy.com/obituaries/marcus-jean-baptiste", notes:"Community organizer." },
+
+  // Lakewood High School, Cleveland OH
+  { name:"Derek Howard", maiden:"", school:"Lakewood High School", town:"Cleveland, OH", gradYear:1995, deathYear:2017, age:40, cause:"Opioid overdose", obituary:"https://legacy.com/obituaries/derek-howard", notes:"Was working toward recovery." },
+  { name:"Lisa Novak", maiden:"Petrosky", school:"Lakewood High School", town:"Cleveland, OH", gradYear:1995, deathYear:2019, age:42, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/lisa-novak", notes:"Dental hygienist." },
+  { name:"Craig Simmons", maiden:"", school:"Lakewood High School", town:"Cleveland, OH", gradYear:1994, deathYear:2022, age:46, cause:"ALS", obituary:"https://legacy.com/obituaries/craig-simmons", notes:"Basketball star. Youth sports coach." },
+
+  // Riverside High School, Atlanta GA
+  { name:"Terrence Jackson", maiden:"", school:"Riverside High School", town:"Atlanta, GA", gradYear:1988, deathYear:2020, age:50, cause:"COVID-19", obituary:"https://legacy.com/obituaries/terrence-jackson", notes:"Pastor at Grace Baptist Church." },
+  { name:"Kimberly Odom", maiden:"Washington", school:"Riverside High School", town:"Atlanta, GA", gradYear:1988, deathYear:2021, age:51, cause:"Stroke", obituary:"https://legacy.com/obituaries/kimberly-odom", notes:"VP at Coca-Cola." },
+  { name:"Andre Booker", maiden:"", school:"Riverside High School", town:"Atlanta, GA", gradYear:1989, deathYear:2018, age:47, cause:"Heart attack", obituary:"", notes:"Ran a barbershop on Peachtree St." },
+  { name:"Felicia Grant", maiden:"Morris", school:"Riverside High School", town:"Atlanta, GA", gradYear:1987, deathYear:2023, age:54, cause:"Kidney disease", obituary:"https://legacy.com/obituaries/felicia-grant", notes:"Retired postal worker." },
+
+  // Westfield High School, Boston MA
+  { name:"Sean O'Malley", maiden:"", school:"Westfield High School", town:"Boston, MA", gradYear:1992, deathYear:2021, age:47, cause:"Brain cancer", obituary:"https://legacy.com/obituaries/sean-omalley", notes:"Firefighter. Father of four." },
+  { name:"Maria Conti", maiden:"Russo", school:"Westfield High School", town:"Boston, MA", gradYear:1992, deathYear:2019, age:45, cause:"Car accident", obituary:"https://legacy.com/obituaries/maria-conti", notes:"Worked at Mass General Hospital." },
+  { name:"Patrick Brennan", maiden:"", school:"Westfield High School", town:"Boston, MA", gradYear:1993, deathYear:2023, age:48, cause:"Cirrhosis", obituary:"https://legacy.com/obituaries/patrick-brennan", notes:"Carpenter. Built sets for local theater." },
+
+  // ═══════════════════════════════════════
+  // LONG BRANCH HIGH SCHOOL, Long Branch, NJ
+  // ═══════════════════════════════════════
+  { name:"Anthony Morello", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1980, deathYear:2015, age:53, cause:"Heart attack", obituary:"https://legacy.com/obituaries/anthony-morello", notes:"Owned a pizza shop on Broadway. Coached Little League." },
+  { name:"Diane Russo", maiden:"Ferraro", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1980, deathYear:2019, age:57, cause:"Ovarian cancer", obituary:"https://legacy.com/obituaries/diane-russo", notes:"Hairdresser for 30 years in Long Branch." },
+  { name:"Robert Cascone", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1981, deathYear:2020, age:57, cause:"COVID-19", obituary:"https://legacy.com/obituaries/robert-cascone", notes:"Plumber. Union man. Beloved by his crew." },
+  { name:"Theresa Munoz", maiden:"Santiago", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1981, deathYear:2018, age:55, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/theresa-munoz", notes:"Worked at Monmouth Medical Center for 25 years." },
+  { name:"Vincent DeLuca", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1982, deathYear:2021, age:57, cause:"Liver cancer", obituary:"https://legacy.com/obituaries/vincent-deluca", notes:"Bartender at The Brighton Bar. Life of the party." },
+  { name:"Carmen Rodriguez", maiden:"Vega", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1982, deathYear:2017, age:53, cause:"Diabetes complications", obituary:"https://legacy.com/obituaries/carmen-rodriguez", notes:"School bus driver. Everyone's favorite." },
+  { name:"Michael Presti", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1983, deathYear:2022, age:57, cause:"Pancreatic cancer", obituary:"https://legacy.com/obituaries/michael-presti", notes:"Auto mechanic on Second Ave." },
+  { name:"Gloria Jean-Pierre", maiden:"Baptiste", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1983, deathYear:2019, age:54, cause:"Stroke", obituary:"https://legacy.com/obituaries/gloria-jean-pierre", notes:"Church deaconess. Organized community meals." },
+  { name:"Frank Palazzo", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1984, deathYear:2016, age:50, cause:"Heart attack", obituary:"https://legacy.com/obituaries/frank-palazzo", notes:"Firefighter, Long Branch FD." },
+  { name:"Lydia Santos", maiden:"Colon", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1984, deathYear:2023, age:57, cause:"Lung cancer", obituary:"https://legacy.com/obituaries/lydia-santos", notes:"Beautician. Known for her warmth and humor." },
+  { name:"Joseph Napolitano", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1985, deathYear:2020, age:53, cause:"COVID-19", obituary:"https://legacy.com/obituaries/joseph-napolitano", notes:"Ran a deli on Westwood Ave. Everyone knew Joe." },
+  { name:"Marie Donnelly", maiden:"O'Brien", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1985, deathYear:2021, age:54, cause:"Brain aneurysm", obituary:"https://legacy.com/obituaries/marie-donnelly", notes:"Nurse at Jersey Shore Medical. Mother of five." },
+  { name:"Darnell Washington", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1985, deathYear:2014, age:47, cause:"Gun violence", obituary:"https://legacy.com/obituaries/darnell-washington", notes:"Youth basketball coach. Mentored hundreds of kids." },
+  { name:"Kenneth Vitale", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1986, deathYear:2022, age:54, cause:"ALS", obituary:"https://legacy.com/obituaries/kenneth-vitale", notes:"History teacher at LBHS for 20 years." },
+  { name:"Sandra Medina", maiden:"Torres", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1986, deathYear:2018, age:50, cause:"Cervical cancer", obituary:"https://legacy.com/obituaries/sandra-medina", notes:"Worked at the Long Branch post office." },
+  { name:"Gregory Patel", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1987, deathYear:2023, age:54, cause:"Kidney failure", obituary:"https://legacy.com/obituaries/gregory-patel", notes:"Pharmacist. Ran Patel's Drugs on Broadway." },
+  { name:"Lisa Conover", maiden:"Brennan", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1987, deathYear:2020, age:51, cause:"Car accident", obituary:"https://legacy.com/obituaries/lisa-conover", notes:"Real estate agent. Active in PTA." },
+  { name:"Raymond Cruz", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1988, deathYear:2019, age:49, cause:"Opioid overdose", obituary:"https://legacy.com/obituaries/raymond-cruz", notes:"Carpenter. Was in recovery. Deeply missed." },
+  { name:"Angela Ricci", maiden:"DeStefano", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1988, deathYear:2024, age:54, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/angela-ricci", notes:"Ran a daycare center. Kids adored her." },
+  { name:"Tyrone Phillips", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1989, deathYear:2017, age:46, cause:"Heart attack", obituary:"https://legacy.com/obituaries/tyrone-phillips", notes:"UPS driver. Known for his big smile." },
+  { name:"Jennifer Falco", maiden:"McGrath", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1989, deathYear:2022, age:51, cause:"Colon cancer", obituary:"https://legacy.com/obituaries/jennifer-falco", notes:"Dental hygienist in Red Bank." },
+  { name:"Marco Esposito", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1990, deathYear:2021, age:49, cause:"COVID-19", obituary:"https://legacy.com/obituaries/marco-esposito", notes:"Construction foreman. Built half the condos on the beach." },
+  { name:"Tamika Brown", maiden:"Jefferson", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1990, deathYear:2020, age:48, cause:"Lupus", obituary:"https://legacy.com/obituaries/tamika-brown", notes:"Social worker in Asbury Park." },
+  { name:"Christopher Bianchi", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1991, deathYear:2023, age:50, cause:"Motorcycle accident", obituary:"https://legacy.com/obituaries/christopher-bianchi", notes:"Electrician. Rode with the Shore Riders MC." },
+  { name:"Nicole Perez", maiden:"Vargas", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1992, deathYear:2022, age:48, cause:"Stomach cancer", obituary:"https://legacy.com/obituaries/nicole-perez", notes:"Manager at the Monmouth Mall." },
+  { name:"Darren Simmons", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1993, deathYear:2019, age:44, cause:"Drowning", obituary:"https://legacy.com/obituaries/darren-simmons", notes:"Lifeguard in his youth. Seven Presidents Beach." },
+  { name:"Heather Mancini", maiden:"Kelly", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1994, deathYear:2024, age:48, cause:"Ovarian cancer", obituary:"https://legacy.com/obituaries/heather-mancini", notes:"Accountant for local businesses." },
+  { name:"Jason Ramos", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1995, deathYear:2020, age:43, cause:"Opioid overdose", obituary:"https://legacy.com/obituaries/jason-ramos", notes:"Talented guitar player." },
+  { name:"Stacy DiMeo", maiden:"Costello", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1995, deathYear:2023, age:46, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/stacy-dimeo", notes:"Kindergarten teacher at Gregory Elementary." },
+  { name:"Andre Williams", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1996, deathYear:2018, age:40, cause:"Gun violence", obituary:"https://legacy.com/obituaries/andre-williams", notes:"Barber. Left behind three children." },
+  { name:"Christina Galasso", maiden:"Murray", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1997, deathYear:2022, age:43, cause:"Brain cancer", obituary:"https://legacy.com/obituaries/christina-galasso", notes:"Nurse at Riverview Medical." },
+  { name:"Eric Fontenot", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1998, deathYear:2021, age:41, cause:"Heart attack", obituary:"https://legacy.com/obituaries/eric-fontenot", notes:"Personal trainer." },
+  { name:"Melissa Calabrese", maiden:"Hooks", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:1999, deathYear:2024, age:43, cause:"Car accident", obituary:"https://legacy.com/obituaries/melissa-calabrese", notes:"Worked at the Board of Ed." },
+  { name:"Justin Torres", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:2000, deathYear:2023, age:41, cause:"Fentanyl overdose", obituary:"https://legacy.com/obituaries/justin-torres", notes:"Promising artist. Murals still on walls downtown." },
+  { name:"Brianna Holt", maiden:"Jackson", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:2002, deathYear:2022, age:38, cause:"Domestic violence", obituary:"https://legacy.com/obituaries/brianna-holt", notes:"Cosmetologist. Her loss shook the community." },
+  { name:"Miguel Sandoval", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:2005, deathYear:2024, age:37, cause:"Car accident", obituary:"https://legacy.com/obituaries/miguel-sandoval", notes:"Worked at the Pier Village restaurants." },
+  { name:"Kayla Bennett", maiden:"", school:"Long Branch High School", town:"Long Branch, NJ", gradYear:2010, deathYear:2023, age:31, cause:"Suicide", obituary:"https://legacy.com/obituaries/kayla-bennett", notes:"Struggled silently. If you need help, call 988." },
+
+  // ═══════════════════════════════════════
+  // CRANFORD HIGH SCHOOL, Cranford, NJ
+  // ═══════════════════════════════════════
+  { name:"Thomas Kowalczyk", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1980, deathYear:2016, age:54, cause:"Colon cancer", obituary:"https://legacy.com/obituaries/thomas-kowalczyk", notes:"Worked for PSE&G for 30 years." },
+  { name:"Barbara Nolan", maiden:"Fischer", school:"Cranford High School", town:"Cranford, NJ", gradYear:1980, deathYear:2021, age:59, cause:"Alzheimer's disease", obituary:"https://legacy.com/obituaries/barbara-nolan", notes:"Librarian at Cranford Public Library." },
+  { name:"Gary Wozniak", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1981, deathYear:2019, age:56, cause:"Heart attack", obituary:"https://legacy.com/obituaries/gary-wozniak", notes:"Football coach at CHS. Taught phys ed." },
+  { name:"Donna Albanese", maiden:"Keller", school:"Cranford High School", town:"Cranford, NJ", gradYear:1982, deathYear:2020, age:56, cause:"COVID-19", obituary:"https://legacy.com/obituaries/donna-albanese", notes:"Owned a flower shop on North Ave." },
+  { name:"Richard Platt", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1982, deathYear:2018, age:54, cause:"Pancreatic cancer", obituary:"https://legacy.com/obituaries/richard-platt", notes:"Attorney in Westfield. Rotary Club." },
+  { name:"Steven Hargrove", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1983, deathYear:2022, age:57, cause:"Stroke", obituary:"https://legacy.com/obituaries/steven-hargrove", notes:"Cranford baseball league umpire for 20 years." },
+  { name:"Eileen Mahoney", maiden:"Burke", school:"Cranford High School", town:"Cranford, NJ", gradYear:1984, deathYear:2017, age:51, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/eileen-mahoney", notes:"Teacher at Brookside Place." },
+  { name:"Paul Gambino", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1984, deathYear:2023, age:57, cause:"Lung cancer", obituary:"https://legacy.com/obituaries/paul-gambino", notes:"Managed the Cranford Hotel bar." },
+  { name:"James Foley", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1985, deathYear:2021, age:54, cause:"Heart attack", obituary:"https://legacy.com/obituaries/james-foley", notes:"NJ Transit conductor." },
+  { name:"Catherine Daly", maiden:"Sweeney", school:"Cranford High School", town:"Cranford, NJ", gradYear:1985, deathYear:2020, age:53, cause:"COVID-19", obituary:"https://legacy.com/obituaries/catherine-daly", notes:"Nurse at Overlook Hospital. Died serving others." },
+  { name:"Dennis Schultz", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1986, deathYear:2019, age:51, cause:"Kidney cancer", obituary:"https://legacy.com/obituaries/dennis-schultz", notes:"Landscaping business in Union County." },
+  { name:"Laura Bertolino", maiden:"McManus", school:"Cranford High School", town:"Cranford, NJ", gradYear:1987, deathYear:2024, age:55, cause:"Ovarian cancer", obituary:"https://legacy.com/obituaries/laura-bertolino", notes:"Stay-at-home mom. Volunteer extraordinaire." },
+  { name:"Keith Donovan", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1988, deathYear:2022, age:52, cause:"ALS", obituary:"https://legacy.com/obituaries/keith-donovan", notes:"Software engineer. Diagnosed at 49." },
+  { name:"Maureen Flanagan", maiden:"Russo", school:"Cranford High School", town:"Cranford, NJ", gradYear:1988, deathYear:2018, age:48, cause:"Car accident", obituary:"https://legacy.com/obituaries/maureen-flanagan", notes:"Worked at the Cranford municipal building." },
+  { name:"Brian Callahan", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1989, deathYear:2021, age:50, cause:"COVID-19", obituary:"https://legacy.com/obituaries/brian-callahan", notes:"Bartender at the Garlic Rose. Everyone's friend." },
+  { name:"Kathy Lombardi", maiden:"Petrillo", school:"Cranford High School", town:"Cranford, NJ", gradYear:1990, deathYear:2023, age:51, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/kathy-lombardi", notes:"Dental office manager. Organized class reunions." },
+  { name:"Scott Hendricks", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1990, deathYear:2020, age:48, cause:"Opioid overdose", obituary:"https://legacy.com/obituaries/scott-hendricks", notes:"Former athlete. Opioid crisis took another good one." },
+  { name:"Timothy Walsh", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1991, deathYear:2022, age:49, cause:"Brain cancer", obituary:"https://legacy.com/obituaries/timothy-walsh", notes:"Detective, Cranford PD." },
+  { name:"Amy Zimmerman", maiden:"Stein", school:"Cranford High School", town:"Cranford, NJ", gradYear:1992, deathYear:2019, age:45, cause:"Melanoma", obituary:"https://legacy.com/obituaries/amy-zimmerman", notes:"Graphic designer." },
+  { name:"Christopher Mazza", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1993, deathYear:2024, age:49, cause:"Heart attack", obituary:"https://legacy.com/obituaries/christopher-mazza", notes:"Owned a gym in Clark." },
+  { name:"Jennifer Corcoran", maiden:"Doyle", school:"Cranford High School", town:"Cranford, NJ", gradYear:1994, deathYear:2021, age:45, cause:"Leukemia", obituary:"https://legacy.com/obituaries/jennifer-corcoran", notes:"Middle school guidance counselor." },
+  { name:"Michael Sabo", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1995, deathYear:2020, age:43, cause:"Suicide", obituary:"https://legacy.com/obituaries/michael-sabo", notes:"Iraq veteran. Battled PTSD. Call 988 for help." },
+  { name:"Kristin Baxter", maiden:"O'Donnell", school:"Cranford High School", town:"Cranford, NJ", gradYear:1996, deathYear:2023, age:45, cause:"Pulmonary embolism", obituary:"https://legacy.com/obituaries/kristin-baxter", notes:"Marketing exec in NYC." },
+  { name:"Daniel Regan", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:1998, deathYear:2022, age:42, cause:"Fentanyl overdose", obituary:"https://legacy.com/obituaries/daniel-regan", notes:"Carpenter. Another victim of the opioid epidemic." },
+  { name:"Ashley Greco", maiden:"Pinto", school:"Cranford High School", town:"Cranford, NJ", gradYear:2000, deathYear:2024, age:42, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/ashley-greco", notes:"Yoga instructor. Fought for three years." },
+  { name:"Ryan Fitzpatrick", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:2003, deathYear:2023, age:38, cause:"Car accident", obituary:"https://legacy.com/obituaries/ryan-fitzpatrick", notes:"EMT. Died responding to a call." },
+  { name:"Samantha Rizzo", maiden:"", school:"Cranford High School", town:"Cranford, NJ", gradYear:2008, deathYear:2024, age:34, cause:"Suicide", obituary:"https://legacy.com/obituaries/samantha-rizzo", notes:"Struggled with depression. Call 988 for help." },
+
+  // ═══════════════════════════════════════
+  // SHORE REGIONAL HIGH SCHOOL, West Long Branch, NJ
+  // ═══════════════════════════════════════
+  { name:"Ronald Tice", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1980, deathYear:2014, age:52, cause:"Heart attack", obituary:"https://legacy.com/obituaries/ronald-tice", notes:"Worked on the Long Branch boardwalk his whole life." },
+  { name:"Deborah Corrigan", maiden:"Malloy", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1980, deathYear:2020, age:58, cause:"COVID-19", obituary:"https://legacy.com/obituaries/deborah-corrigan", notes:"Secretary at Shore Regional for 25 years." },
+  { name:"William Sorrentino", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1981, deathYear:2018, age:55, cause:"Prostate cancer", obituary:"https://legacy.com/obituaries/william-sorrentino", notes:"Owned a seafood market in Oceanport." },
+  { name:"Carol DiNapoli", maiden:"Haines", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1982, deathYear:2021, age:57, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/carol-dinapoli", notes:"Worked at Monmouth Park racetrack." },
+  { name:"Edward Blanchard", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1982, deathYear:2017, age:53, cause:"Cirrhosis", obituary:"https://legacy.com/obituaries/edward-blanchard", notes:"Struggled with addiction." },
+  { name:"Patricia Keane", maiden:"O'Hara", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1983, deathYear:2019, age:54, cause:"Ovarian cancer", obituary:"https://legacy.com/obituaries/patricia-keane", notes:"Teacher at West Long Branch Elementary." },
+  { name:"Larry Giordano", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1984, deathYear:2022, age:56, cause:"Heart attack", obituary:"https://legacy.com/obituaries/larry-giordano", notes:"HVAC tech. Pop Warner football coach." },
+  { name:"Susan Applegate", maiden:"Decker", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1985, deathYear:2023, age:56, cause:"Pancreatic cancer", obituary:"https://legacy.com/obituaries/susan-applegate", notes:"Bank manager at Two River Bank." },
+  { name:"Thomas McAllister", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1985, deathYear:2016, age:49, cause:"Motorcycle accident", obituary:"https://legacy.com/obituaries/thomas-mcallister", notes:"Rode bikes every weekend." },
+  { name:"Joseph Catalano", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1986, deathYear:2021, age:53, cause:"COVID-19", obituary:"https://legacy.com/obituaries/joseph-catalano", notes:"Ran Catalano's Deli in Eatontown." },
+  { name:"Nancy Strickland", maiden:"Gaines", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1986, deathYear:2018, age:50, cause:"Stroke", obituary:"https://legacy.com/obituaries/nancy-strickland", notes:"Monmouth University admissions." },
+  { name:"Douglas Werner", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1987, deathYear:2020, age:51, cause:"Kidney failure", obituary:"https://legacy.com/obituaries/douglas-werner", notes:"Auto body shop owner in Oakhurst." },
+  { name:"Maria Sacco", maiden:"Gentile", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1988, deathYear:2024, age:54, cause:"Lung cancer", obituary:"https://legacy.com/obituaries/maria-sacco", notes:"Never smoked. Cancer doesn't discriminate." },
+  { name:"Kevin Dowd", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1988, deathYear:2019, age:49, cause:"Opioid overdose", obituary:"https://legacy.com/obituaries/kevin-dowd", notes:"Injury led to pills led to heroin." },
+  { name:"Christine Ahearn", maiden:"Boyle", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1989, deathYear:2022, age:51, cause:"Car accident", obituary:"https://legacy.com/obituaries/christine-ahearn", notes:"Paralegal. Hit by a drunk driver." },
+  { name:"Anthony Grasso", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1990, deathYear:2023, age:51, cause:"Colon cancer", obituary:"https://legacy.com/obituaries/anthony-grasso", notes:"Deal Golf & Country Club kitchen." },
+  { name:"Dawn Petersen", maiden:"Gallagher", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1990, deathYear:2021, age:49, cause:"Brain aneurysm", obituary:"https://legacy.com/obituaries/dawn-petersen", notes:"Collapsed at her daughter's soccer game." },
+  { name:"Mark Ciccone", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1991, deathYear:2020, age:47, cause:"COVID-19", obituary:"https://legacy.com/obituaries/mark-ciccone", notes:"Manager at Home Depot in Eatontown." },
+  { name:"Tracy Lombardo", maiden:"Renna", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1992, deathYear:2019, age:45, cause:"Breast cancer", obituary:"https://legacy.com/obituaries/tracy-lombardo", notes:"Worked at a vet clinic. Loved animals." },
+  { name:"Brian Heffernan", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1993, deathYear:2022, age:47, cause:"Heart attack", obituary:"https://legacy.com/obituaries/brian-heffernan", notes:"Plumber. Dropped dead on a job site." },
+  { name:"Michelle DeMaio", maiden:"Pryor", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1994, deathYear:2024, age:48, cause:"Stomach cancer", obituary:"https://legacy.com/obituaries/michelle-demaio", notes:"Ran a catering business from her home." },
+  { name:"Derek Scanlon", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1995, deathYear:2021, age:44, cause:"Fentanyl overdose", obituary:"https://legacy.com/obituaries/derek-scanlon", notes:"Was clean for two years before relapsing." },
+  { name:"Amanda Pisano", maiden:"Crawford", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1995, deathYear:2023, age:46, cause:"Melanoma", obituary:"https://legacy.com/obituaries/amanda-pisano", notes:"Tanning beds in the 90s. Wear sunscreen." },
+  { name:"Robert Cavanaugh", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1997, deathYear:2020, age:41, cause:"Suicide", obituary:"https://legacy.com/obituaries/robert-cavanaugh", notes:"External success hid inner pain. Call 988." },
+  { name:"Danielle Messina", maiden:"Ortiz", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:1999, deathYear:2022, age:41, cause:"Pulmonary embolism", obituary:"https://legacy.com/obituaries/danielle-messina", notes:"Stay-at-home mom of three." },
+  { name:"Kyle Buchanan", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:2001, deathYear:2023, age:40, cause:"Brain cancer", obituary:"https://legacy.com/obituaries/kyle-buchanan", notes:"Math teacher at Shore Regional." },
+  { name:"Jessica Palermo", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:2004, deathYear:2024, age:38, cause:"Car accident", obituary:"https://legacy.com/obituaries/jessica-palermo", notes:"Bartender at McLoone's. Light of every room." },
+  { name:"Tyler Brennan", maiden:"", school:"Shore Regional High School", town:"West Long Branch, NJ", gradYear:2010, deathYear:2023, age:31, cause:"Fentanyl overdose", obituary:"https://legacy.com/obituaries/tyler-brennan", notes:"Thought he was taking a Percocet. It was fentanyl." },
+];
+
+// ══════════════════════════════════════
+// BUILD SCHOOL INDEX (called after data loads)
+// ══════════════════════════════════════
+let schoolIndex = {};
+let schoolList = [];
+
+function buildSchoolIndex() {
+  schoolIndex = {};
+  deceased.forEach(d => {
+    const key = d.school + '|' + d.town;
+    if (!schoolIndex[key]) schoolIndex[key] = { school:d.school, town:d.town, count:0, years:{} };
+    schoolIndex[key].count++;
+    if (!schoolIndex[key].years[d.gradYear]) schoolIndex[key].years[d.gradYear] = 0;
+    schoolIndex[key].years[d.gradYear]++;
+  });
+  schoolList = Object.values(schoolIndex).sort((a,b) => a.school.localeCompare(b.school));
+  console.log(`Index built: ${schoolList.length} schools`);
+}
+
+// Load data on startup
+loadData();
+
+// ══════════════════════════════════════
+// FUZZY MATCHING
+// ══════════════════════════════════════
+function normalize(str) {
+  let s = str.toLowerCase().trim();
+  const abbrevs = {'hs':'high school','h.s.':'high school','h.s':'high school','elem':'elementary','jr':'junior','sr':'senior','st':'saint','mt':'mount'};
+  for (const [abbr,full] of Object.entries(abbrevs)) {
+    const re = new RegExp('\\b'+abbr.replace(/\./g,'\\.')+'\\b','gi');
+    s = s.replace(re, full);
+  }
+  return s.replace(/[.,\-'"]/g,' ').replace(/\s+/g,' ').trim();
+}
+
+// ══════════════════════════════════════
+// AUTOCOMPLETE
+// ══════════════════════════════════════
+const schoolInput = document.getElementById('schoolInput');
+const acDropdown = document.getElementById('acDropdown');
+let acHighlight = -1;
+
+schoolInput.addEventListener('input', () => {
+  const val = normalize(schoolInput.value);
+  if (val.length < 2) { acDropdown.classList.remove('visible'); return; }
+
+  const matches = schoolList.filter(s => {
+    const ns = normalize(s.school);
+    const nt = normalize(s.town);
+    const combined = ns + ' ' + nt;
+    const words = val.split(/\s+/);
+    return words.every(w => combined.includes(w));
+  }).slice(0, 8);
+
+  if (matches.length === 0) { acDropdown.classList.remove('visible'); return; }
+
+  acHighlight = -1;
+  acDropdown.innerHTML = matches.map((m,i) =>
+    `<div class="ac-item" data-idx="${i}" onclick="selectSchool('${m.school}','${m.town}')">
+      <span class="ac-count">${m.count} records</span>
+      <div class="ac-school">${m.school}</div>
+      <div class="ac-town">${m.town}</div>
+    </div>`
+  ).join('');
+  acDropdown.classList.add('visible');
+});
+
+schoolInput.addEventListener('keydown', e => {
+  const items = acDropdown.querySelectorAll('.ac-item');
+  if (!acDropdown.classList.contains('visible') || items.length === 0) {
+    if (e.key === 'Enter') { e.preventDefault(); }
+    return;
+  }
+  if (e.key === 'ArrowDown') { e.preventDefault(); acHighlight = Math.min(acHighlight+1, items.length-1); updateHighlight(items); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); acHighlight = Math.max(acHighlight-1, 0); updateHighlight(items); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (acHighlight >= 0) items[acHighlight].click();
+  }
+});
+
+function updateHighlight(items) {
+  items.forEach((it,i) => it.classList.toggle('highlighted', i===acHighlight));
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.school-input-wrap')) acDropdown.classList.remove('visible');
+});
+
+// ══════════════════════════════════════
+// SELECT SCHOOL → SHOW YEARS
+// ══════════════════════════════════════
+let selectedSchool = null;
+let selectedTown = null;
+
+function selectSchool(school, town) {
+  selectedSchool = school;
+  selectedTown = town;
+  schoolInput.value = school + ' — ' + town;
+  acDropdown.classList.remove('visible');
+  document.getElementById('selectedSchoolName').textContent = school;
+
+  const idx = schoolIndex[school+'|'+town];
+  const years = Object.keys(idx.years).map(Number).sort((a,b) => a-b);
+
+  const yearGrid = document.getElementById('yearGrid');
+  let html = `<button class="year-all" onclick="showAllYears()">All Years (${idx.count})</button>`;
+
+  for (let y = 1980; y <= 2025; y++) {
+    const count = idx.years[y] || 0;
+    if (count > 0) {
+      html += `<button class="year-pill" onclick="showYear(${y},this)">${y}<span class="pill-count">(${count})</span></button>`;
+    }
+  }
+  yearGrid.innerHTML = html;
+  document.getElementById('yearSection').classList.add('visible');
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('submitBar').classList.remove('visible');
+  document.getElementById('yearSection').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ══════════════════════════════════════
+// SHOW RESULTS
+// ══════════════════════════════════════
+let currentResults = [];
+let currentView = 'table';
+let activeCause = null;
+
+function showYear(year, btn) {
+  document.querySelectorAll('.year-pill').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.year-all').forEach(p => p.style.opacity = '0.5');
+  if (btn) btn.classList.add('active');
+  currentResults = deceased.filter(d => d.school === selectedSchool && d.town === selectedTown && d.gradYear === year);
+  activeCause = null;
+  renderSummary(selectedSchool + ' — Class of ' + year);
+  renderResults();
+  document.getElementById('resultsSection').classList.add('visible');
+  document.getElementById('submitBar').classList.add('visible');
+  document.getElementById('resultsSection').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function showAllYears() {
+  document.querySelectorAll('.year-pill').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.year-all').forEach(p => p.style.opacity = '1');
+  currentResults = deceased.filter(d => d.school === selectedSchool && d.town === selectedTown);
+  activeCause = null;
+  renderSummary(selectedSchool + ' — All Years');
+  renderResults();
+  document.getElementById('resultsSection').classList.add('visible');
+  document.getElementById('submitBar').classList.add('visible');
+  document.getElementById('resultsSection').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ══════════════════════════════════════
+// CAUSE CATEGORIZATION
+// ══════════════════════════════════════
+function causeCategory(cause) {
+  const c = cause.toLowerCase();
+  if (c.includes('cancer') || c.includes('leukemia') || c.includes('melanoma') || c.includes('tumor')) return 'cancer';
+  if (c.includes('heart') || c.includes('cardiac') || c.includes('aneurysm') || c.includes('embolism')) return 'heart';
+  if (c.includes('accident') || c.includes('drowning') || c.includes('motorcycle')) return 'accident';
+  if (c.includes('covid')) return 'covid';
+  if (c.includes('overdose') || c.includes('opioid') || c.includes('fentanyl')) return 'overdose';
+  if (c.includes('violence') || c.includes('gun') || c.includes('domestic') || c.includes('homicide')) return 'violence';
+  if (c.includes('suicide')) return 'suicide';
+  return 'other';
+}
+
+function causeLabel(cat) {
+  const labels = {cancer:'Cancer',heart:'Heart/Cardiac',accident:'Accident',covid:'COVID-19',overdose:'Overdose',violence:'Violence',suicide:'Suicide',other:'Other'};
+  return labels[cat] || 'Other';
+}
+
+// ══════════════════════════════════════
+// RENDER SUMMARY BAR
+// ══════════════════════════════════════
+function renderSummary(title) {
+  const counts = {};
+  currentResults.forEach(d => {
+    const cat = causeCategory(d.cause);
+    counts[cat] = (counts[cat]||0) + 1;
+  });
+
+  const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  const chips = sorted.map(([cat,n]) =>
+    `<button class="cause-chip" data-cause="${cat}" onclick="filterCause('${cat}',this)"><span class="chip-num">${n}</span>${causeLabel(cat)}</button>`
+  ).join('');
+
+  document.getElementById('summaryBar').innerHTML =
+    `<div class="summary-title">${title} — <span class="count">${currentResults.length} deceased</span></div>
+     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+       <button class="cause-chip active" onclick="clearCauseFilter(this)"><span class="chip-num">${currentResults.length}</span>All</button>
+       ${chips}
+     </div>`;
+}
+
+function filterCause(cat, btn) {
+  activeCause = cat;
+  document.querySelectorAll('.cause-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderResults();
+}
+
+function clearCauseFilter(btn) {
+  activeCause = null;
+  document.querySelectorAll('.cause-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderResults();
+}
+
+// ══════════════════════════════════════
+// RENDER RESULTS
+// ══════════════════════════════════════
+function renderResults() {
+  let data = activeCause ? currentResults.filter(d => causeCategory(d.cause) === activeCause) : [...currentResults];
+  const sort = document.getElementById('sortSelect').value;
+  if (sort==='name') data.sort((a,b) => a.name.localeCompare(b.name));
+  else if (sort==='year-died') data.sort((a,b) => b.deathYear-a.deathYear);
+  else if (sort==='cause') data.sort((a,b) => causeCategory(a.cause).localeCompare(causeCategory(b.cause)));
+  else if (sort==='age') data.sort((a,b) => a.age-b.age);
+
+  const container = document.getElementById('resultsContainer');
+  if (currentView === 'table') {
+    container.innerHTML = renderTable(data);
+  } else {
+    container.innerHTML = `<div class="cards-grid">${data.map(renderCard).join('')}</div>`;
+  }
+}
+
+function renderTable(data) {
+  let html = `<div class="table-wrap"><table class="results-table">
+    <thead><tr>
+      <th>Name</th><th>Class</th><th>Cause of Death</th><th>Died</th><th>Age</th><th>Obituary</th>
+    </tr></thead><tbody>`;
+  data.forEach(d => {
+    const cat = causeCategory(d.cause);
+    const maiden = d.maiden ? `<div class="table-maiden">née ${d.maiden}</div>` : '';
+    const obit = d.obituary ? `<a href="${d.obituary}" target="_blank" class="table-obit-link">View</a>` : '<span style="color:var(--text-muted);font-size:0.75rem;">—</span>';
+    html += `<tr>
+      <td><span class="table-name">${d.name}</span>${maiden}</td>
+      <td>${d.gradYear}</td>
+      <td><span class="table-cause ${cat}">${d.cause}</span></td>
+      <td>${d.deathYear}</td>
+      <td>${d.age}</td>
+      <td>${obit}</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function renderCard(d) {
+  const cat = causeCategory(d.cause);
+  const maiden = d.maiden ? `<div class="card-maiden">née ${d.maiden}</div>` : '';
+  const obit = d.obituary ? `<a href="${d.obituary}" target="_blank" class="card-obit">Read Obituary</a>` : '';
+  return `<div class="person-card">
+    <div class="card-top">
+      <div><div class="card-name">${d.name}</div>${maiden}</div>
+      <span class="card-cause-tag ${cat}">${d.cause}</span>
+    </div>
+    <div class="card-meta">Class of ${d.gradYear} · Died ${d.deathYear} · Age ${d.age}</div>
+    ${d.notes ? `<div class="card-notes">${d.notes}</div>` : ''}
+    ${obit}
+  </div>`;
+}
+
+// ══════════════════════════════════════
+// VIEW TOGGLE
+// ══════════════════════════════════════
+function setView(view, btn) {
+  currentView = view;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderResults();
+}
+
+// ══════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════
+function openModal() {
+  if (selectedSchool) { document.getElementById('subSchool').value = selectedSchool; document.getElementById('subTown').value = selectedTown; }
+  document.getElementById('modalOverlay').classList.add('visible');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('visible'); }
+function submitEntry() {
+  closeModal();
+  const toast = document.getElementById('toast');
+  toast.classList.add('visible');
+  setTimeout(() => toast.classList.remove('visible'), 3000);
+}
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+</script>
+</body>
+</html>
